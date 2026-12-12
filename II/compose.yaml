@@ -1,0 +1,7 @@
+name: farmabajio-ii
+services:
+  mongo:
+    image: mongo:7.0.48-jammy
+    network_mode: none
+    volumes:
+      - ./recetas.js:/recetas.js:ro
