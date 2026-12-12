@@ -1,0 +1,15 @@
+name: farmabajio-iii
+x-mongo: &mongo
+  image: mongo:7.0.48-jammy
+  command: [mongod, --replSet, farmacia, --bind_ip_all]
+  healthcheck:
+    test: [CMD, mongosh, --quiet, --eval, 'db.adminCommand({ping:1})']
+    interval: 5s
+    retries: 12
+services:
+  mongo1: *mongo
+  mongo2: *mongo
+  mongo3: *mongo
+networks:
+  default:
+    internal: true
