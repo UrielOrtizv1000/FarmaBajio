@@ -1,0 +1,35 @@
+name: farmabajio-iv
+x-node: &node
+  image: mongo:7.0.48-jammy
+  healthcheck:
+    test: [CMD-SHELL, "mongosh --quiet --eval 'if (!db.hello().setName) rs.initiate({_id:process.env.RS, members:[{_id:0,host:process.env.RS+\":27017\"}]}); quit(db.hello().isWritablePrimary ? 0 : 1)' "]
+    interval: 5s
+    retries: 20
+services:
+  cfg:
+    <<: *node
+    environment: {RS: cfg}
+    command: [mongod, --configsvr, --replSet, cfg, --port, '27017', --bind_ip_all]
+  shard1:
+    <<: *node
+    environment: {RS: shard1}
+    command: [mongod, --shardsvr, --replSet, shard1, --port, '27017', --bind_ip_all]
+  shard2:
+    <<: *node
+    environment: {RS: shard2}
+    command: [mongod, --shardsvr, --replSet, shard2, --port, '27017', --bind_ip_all]
+  router:
+    image: mongo:7.0.48-jammy
+    depends_on:
+      cfg: {condition: service_healthy}
+      shard1: {condition: service_healthy}
+      shard2: {condition: service_healthy}
+    command: [mongos, --configdb, cfg/cfg:27017, --bind_ip_all]
+    volumes: [./ventas.js:/ventas.js:ro]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, 'db.adminCommand({ping:1})']
+      interval: 5s
+      retries: 20
+networks:
+  default:
+    internal: true
